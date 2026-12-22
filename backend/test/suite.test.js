@@ -326,7 +326,11 @@ describe("Task 4: Audio tweets", () => {
     let res = await fetch(`${base}/api/audio/upload`, { method: "POST", headers: { Authorization: `Bearer ${u.token}` }, body: form });
     assert.equal(res.status, 400, "corrupt/over-duration audio must be rejected");
 
-    const validWav = (await import("node:fs")).readFileSync("uploads/audio/demo-cricket.wav");
+    const { generateDemoWav } = await import("../lib/demoWav.js");
+    const { fileURLToPath } = await import("node:url");
+    const wavPath = fileURLToPath(new URL("../uploads/audio/demo-cricket.wav", import.meta.url));
+    generateDemoWav(wavPath, 2, 330);
+    const validWav = (await import("node:fs")).readFileSync(wavPath);
     const form2 = new FormData();
     form2.append("authorization", authorization);
     form2.append("caption", "Demo clip");
