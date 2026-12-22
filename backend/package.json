@@ -1,22 +1,38 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Twiller X backend API",
   "main": "index.js",
   "scripts": {
-    "start": "nodemon index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "seed": "node seed.js",
+    "test": "node --test test/suite.test.js"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "luxon": "^3.7.2",
     "mongodb": "^6.19.0",
+    "mongodb-memory-server": "^12.1.0",
     "mongoose": "^8.18.0",
-    "nodemon": "^3.1.10"
+    "multer": "^2.5.0",
+    "music-metadata": "^13.6.4",
+    "nodemailer": "^10.6.10",
+    "nodemon": "^3.1.10",
+    "pdfkit": "^0.21.0",
+    "razorpay": "^2.9.9",
+    "socket.io": "^4.8.4",
+    "twilio": "^6.4.1"
   }
 }

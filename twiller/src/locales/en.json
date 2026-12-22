@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "home": "Home", "explore": "Explore", "notifications": "Notifications", "follow": "Follow",
+    "chat": "Chat", "calls": "Calls", "bookmarks": "Bookmarks", "communities": "Communities",
+    "premium": "Premium", "subscription": "Subscription", "history": "History", "profile": "Profile",
+    "settings": "Settings", "language": "Language", "more": "More", "post": "Post",
+    "logout": "Log out", "accountOptions": "Account options", "switchAccount": "Switch account"
+  },
+  "feed": {
+    "forYou": "For you", "following": "Following", "whatsHappening": "What's happening?",
+    "post": "Post", "reply": "Reply", "repost": "Repost", "like": "Like", "views": "Views",
+    "bookmark": "Bookmark", "share": "Share", "showMore": "Show more", "noTweets": "No posts yet",
+    "loading": "Loading...", "edit": "Edit post", "delete": "Delete post", "quote": "Quote",
+    "copyLink": "Copy link", "audioTweet": "Audio post", "characterLimit": "Character limit reached",
+    "limitReached": "Daily posting limit reached"
+  },
+  "right": {
+    "search": "Search", "searchPlaceholder": "Search Twiller X", "recentSearches": "Recent searches",
+    "subscribePremium": "Subscribe to Premium", "upgradeNow": "Upgrade Now",
+    "currentPlan": "Current plan", "remainingAllowance": "Remaining today",
+    "todaysNews": "Today's News", "sampleContent": "Sample demonstration content — not verified current news",
+    "whatsHappening": "What's happening", "whoToFollow": "Who to follow", "follow": "Follow",
+    "showMore": "Show more", "posts": "posts"
+  },
+  "plans": {
+    "free": "Free", "bronze": "Bronze", "silver": "Silver", "gold": "Gold",
+    "perMonth": "/month", "unlimited": "Unlimited", "tweetsPerDay": "tweets/day",
+    "paymentWindow": "10:00 AM – 11:00 AM IST", "paymentRestricted": "Payments are allowed only between 10:00 AM and 11:00 AM IST.",
+    "paymentHistory": "Payment history", "downloadInvoice": "Download invoice",
+    "activePlan": "Active plan", "expiry": "Expires", "benefits": "Plan benefits",
+    "upgrade": "Upgrade", "downgrade": "Downgrade", "noPayments": "No payments yet",
+    "currentSubscription": "Current subscription", "gatewayUnavailable": "Payment gateway is not configured"
+  },
+  "auth": {
+    "loginTitle": "Sign in to Twiller X", "registerTitle": "Create your account",
+    "signIn": "Sign in", "createAccount": "Create account", "email": "Email",
+    "username": "Username", "displayName": "Display name", "password": "Password",
+    "phone": "Mobile number", "forgotPassword": "Forgot password?", "or": "OR",
+    "alreadyHave": "Already have an account?", "dontHave": "Don't have an account?",
+    "sendOtp": "Send OTP", "verifyOtp": "Verify OTP", "otpCode": "6-digit code",
+    "confirm": "Confirm", "invalidCredentials": "Invalid credentials", "otpRequired": "Email OTP required for this browser",
+    "mobileRestricted": "Mobile login is available only between 10:00 AM and 1:00 PM IST."
+  },
+  "reset": {
+    "title": "Reset your password", "subtitle": "Enter your registered email or mobile number",
+    "sendCode": "Request reset code", "generatePassword": "Generate password",
+    "copy": "Copy", "regenerate": "Regenerate", "show": "Show", "hide": "Hide",
+    "saveNewPassword": "Update password", "onePerDay": "You can use this option only one time per day.",
+    "backToLogin": "Back to login", "newPassword": "New password", "success": "Password updated"
+  },
+  "audio": {
+    "recordAudio": "Record audio", "startRecording": "Start recording", "pause": "Pause",
+    "resume": "Resume", "stop": "Stop", "preview": "Preview", "deleteRecording": "Delete recording",
+    "uploadExisting": "Upload audio file", "caption": "Audio caption", "publish": "Publish",
+    "microphonePermission": "Microphone permission is required", "durationLimit": "Maximum 5 minutes",
+    "sizeLimit": "Maximum 100 MB", "audioWindow": "Audio tweets can be posted only between 2:00 PM and 7:00 PM IST.",
+    "sendOtp": "Send OTP", "verifyOtp": "Verify OTP", "authorizing": "Authorize upload",
+    "speed": "Speed", "volume": "Volume", "play": "Play", "pauseAudio": "Pause",
+    "recording": "Recording", "chooseFile": "Choose audio file"
+  },
+  "notifications": {
+    "title": "Notifications", "markAllRead": "Mark all as read", "enableBrowser": "Enable browser notifications",
+    "disableBrowser": "Disable browser notifications", "cricket": "Cricket notifications",
+    "science": "Science notifications", "permissionStatus": "Browser permission status",
+    "granted": "Granted", "denied": "Denied", "default": "Not requested",
+    "empty": "Nothing to see here — yet"
+  },
+  "settings": {
+    "title": "Settings", "security": "Security and account access", "loginHistory": "Login history",
+    "notificationPrefs": "Notifications", "languagePrefs": "Language", "currentSession": "Current session",
+    "logoutSession": "Log out session", "browser": "Browser", "device": "Device", "ip": "IP address",
+    "loginTime": "Login time", "authMethod": "Authentication method",
+    "detectionDisclaimer": "Browser and device detection relies on User-Agent headers, which can be spoofed and is not a strong security boundary.",
+    "privacy": "Privacy", "updateProfile": "Edit profile", "bio": "Bio", "location": "Location",
+    "website": "Website", "save": "Save", "phone": "Mobile number", "savePhone": "Save number"
+  },
+  "language": {
+    "title": "Language settings", "selectLanguage": "Choose your language",
+    "verifyToApply": "Verify the OTP sent to your registered channel to apply this language.",
+    "retainedPrevious": "Verification failed — previous language retained.", "applied": "Language updated"
+  },
+  "common": {
+    "cancel": "Cancel", "close": "Close", "error": "Error", "success": "Success",
+    "loading": "Loading...", "back": "Back", "next": "Next", "unavailable": "Unavailable",
+    "comingSoon": "Not available yet", "available": "Available now", "demo": "Demo"
+  }
+}

@@ -1,204 +1,155 @@
+"use client";
+
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { Image as ImageIcon, Mic, Smile, Globe, Users, Lock, BarChart3, X, Send } from "lucide-react";
+import api, { getApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import React, { useState } from "react";
-import { Card, CardContent } from "./ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { Textarea } from "./ui/textarea";
-import { Button } from "./ui/button";
-import { Image, Smile, Calendar, MapPin, BarChart3, Globe } from "lucide-react";
-import { Separator } from "./ui/separator";
-import axios from "axios";
-import axiosInstance from "@/lib/axiosInstance";
-const TweetComposer = ({ onTweetPosted }: any) => {
-  const { user } = useAuth();
-  const [content, setContent] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [imageurl, setimageurl] = useState("");
-  const maxLength = 200;
-  const handleSubmit = async (e: any) => {
-    e.preventDefault();
-    if(!user || !content.trim())return
+import { Avatar, PrimaryButton, ErrorBanner, Spinner } from "./ui/TwUI";
+import AudioRecorderModal from "./AudioRecorderModal";
+
+const EMOJIS = ["😀", "😂", "❤️", "🔥", "🎉", "👏", "💡", "🚀", "📈", "🧪", "🏏", "✨"];
+
+export default function TweetComposer({ autoFocus, onDone, replyTo, quoteOf, placeholder }: {
+  autoFocus?: boolean;
+  onDone?: (tweet?: any) => void;
+  replyTo?: string;
+  quoteOf?: string;
+  placeholder?: string;
+}) {
+  const { t } = useTranslation();
+  const { user, usage, refreshUsage } = useAuth();
+  const [content, setContent] = React.useState("");
+  const [image, setImage] = React.useState("");
+  const [audio, setAudio] = React.useState<{ url: string; duration: number; caption: string } | null>(null);
+  const [pollOpen, setPollOpen] = React.useState(false);
+  const [pollOptions, setPollOptions] = React.useState(["", ""]);
+  const [visibility, setVisibility] = React.useState("public");
+  const [showEmojis, setShowEmojis] = React.useState(false);
+  const [audioModal, setAudioModal] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [uploading, setUploading] = React.useState(false);
+  const textRef = React.useRef<HTMLTextAreaElement>(null);
+
+  React.useEffect(() => { if (autoFocus) textRef.current?.focus(); }, [autoFocus]);
+
+  const onImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setError(""); setUploading(true);
     try {
-      const tweetdata={
-        author:user?._id,
-        content,
-        image:imageurl
-      }
-      const res=await axiosInstance.post('/post',tweetdata)
-      onTweetPosted(res.data)
-      setContent("")
-      setimageurl("")
-    } catch (error) {
-      console.log(error)
-    }finally{
-      setIsLoading(false)
-    }
+      const form = new FormData();
+      form.append("file", f);
+      const r = await api.post("/api/uploads/media", form, { headers: { "Content-Type": "multipart/form-data" } });
+      setImage(r.data.url);
+    } catch (err) { setError(getApiError(err)); } finally { setUploading(false); }
   };
 
-  const characterCount = content.length;
-  const isOverLimit = characterCount > maxLength;
-  const isNearLimit = characterCount > maxLength * 0.8;
-  if (!user) return null;
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0) return;
-    setIsLoading(true);
-    const image = e.target.files[0];
-    const formdataimg = new FormData();
-    formdataimg.set("image", image);
+  const submit = async () => {
+    if (!content.trim() && !image && !audio) return;
+    setBusy(true); setError("");
     try {
-      const res = await axios.post(
-        "https://api.imgbb.com/1/upload?key=97f3fb960c3520d6a88d7e29679cf96f",
-        formdataimg
-      );
-      const url = res.data.data.display_url;
-      if (url) {
-        setimageurl(url);
+      const payload: any = { content, image: image || undefined, audio: audio?.url, audioDuration: audio?.duration, audioCaption: audio?.caption, visibility, replyTo, quoteOf };
+      if (pollOpen) {
+        const options = pollOptions.map((o) => o.trim()).filter(Boolean);
+        if (options.length >= 2) payload.poll = { options };
       }
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setIsLoading(false);
-    }
+      const r = await api.post("/api/tweets", payload);
+      setContent(""); setImage(""); setAudio(null); setPollOpen(false); setPollOptions(["", ""]);
+      await refreshUsage();
+      onDone?.(r.data.tweet);
+      window.dispatchEvent(new Event("twiller:tweet-created"));
+    } catch (err) {
+      setError(getApiError(err));
+      try { await refreshUsage(); } catch {}
+    } finally { setBusy(false); }
   };
+
+  const remaining = 280 - content.length;
+  const limitReached = Boolean(usage && !usage.unlimited && (usage.remaining ?? 0) <= 0);
+
   return (
-    <Card className="bg-black border-gray-800 border-x-0 border-t-0 rounded-none">
-      <CardContent className="p-4">
-        <div className="flex space-x-4">
-          <Avatar className="h-12 w-12">
-            <AvatarImage src={user.avatar} alt={user.displayName} />
-            <AvatarFallback>{user.displayName[0]}</AvatarFallback>
-          </Avatar>
+    <div className="flex gap-3">
+      <Avatar src={user?.avatar} name={user?.displayName} size={40} />
+      <div className="flex-1 min-w-0">
+        <textarea
+          ref={textRef}
+          value={content}
+          onChange={(e) => setContent(e.target.value.slice(0, 280))}
+          rows={3}
+          placeholder={placeholder || t("feed.whatsHappening")}
+          className="w-full bg-transparent text-[20px] leading-7 placeholder-[#71767B] outline-none resize-none"
+        />
 
-          <div className="flex-1">
-            <form onSubmit={handleSubmit}>
-              <Textarea
-                placeholder="What's happening?"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="bg-transparent border-none text-xl text-white placeholder-gray-500 resize-none min-h-[120px] focus-visible:ring-0 focus-visible:ring-offset-0"
-              />
+        {image && (
+          <div className="relative mb-3">
+            <img src={image} alt="" className="rounded-2xl border border-[#2F3336] max-h-[360px] w-full object-cover" />
+            <button onClick={() => setImage("")} className="absolute top-2 right-2 rounded-full bg-black/80 p-1.5"><X className="h-4 w-4" /></button>
+          </div>
+        )}
+        {audio && (
+          <div className="mb-3 rounded-xl border border-[#2F3336] p-2 flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">🎵 {audio.caption || "Audio post"}</div>
+              <audio src={`${api.defaults.baseURL}${audio.url}`} controls className="w-full mt-1" />
+            </div>
+            <button onClick={() => setAudio(null)} className="p-1.5 text-[#71767B] hover:text-[#E7E9EA]"><X className="h-4 w-4" /></button>
+          </div>
+        )}
+        {pollOpen && (
+          <div className="mb-3 rounded-xl border border-[#2F3336] p-3 space-y-2">
+            {pollOptions.map((o, i) => (
+              <input key={i} value={o} onChange={(e) => setPollOptions((prev) => prev.map((v, idx) => idx === i ? e.target.value : v))} placeholder={`Choice ${i + 1}`} className="w-full bg-[#16181C] border border-[#2F3336] rounded-lg px-3 py-2 text-sm outline-none focus:border-[#1D9BF0]" />
+            ))}
+            {pollOptions.length < 4 && <button onClick={() => setPollOptions((p) => [...p, ""])} className="text-xs tw-link">+ Add choice</button>}
+          </div>
+        )}
 
-              <div className="flex items-center justify-between mt-4">
-                <div className="flex items-center space-x-4 text-blue-400">
-                  <label
-                    htmlFor="tweetImage"
-                    className="p-2 rounded-full hover:bg-blue-900/20 cursor-pointer"
-                  >
-                    <Image className="h-5 w-5" />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      id="tweetImage"
-                      className="hidden"
-                      onChange={handlePhotoUpload}
-                      disabled={isLoading}
-                    />
-                  </label>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="p-2 rounded-full hover:bg-blue-900/20"
-                  >
-                    <BarChart3 className="h-5 w-5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="p-2 rounded-full hover:bg-blue-900/20"
-                  >
-                    <Smile className="h-5 w-5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="p-2 rounded-full hover:bg-blue-900/20"
-                  >
-                    <Calendar className="h-5 w-5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="p-2 rounded-full hover:bg-blue-900/20"
-                  >
-                    <MapPin className="h-5 w-5" />
-                  </Button>
-                </div>
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <Globe className="h-4 w-4 text-blue-400" />
-                    <span className="text-sm text-blue-400 font-semibold">
-                      Everyone can reply
-                    </span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    {characterCount > 0 && (
-                      <div className="flex items-center space-x-2">
-                        <div className="relative w-8 h-8">
-                          <svg className="w-8 h-8 transform -rotate-90">
-                            <circle
-                              cx="16"
-                              cy="16"
-                              r="14"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              fill="none"
-                              className="text-gray-700"
-                            />
-                            <circle
-                              cx="16"
-                              cy="16"
-                              r="14"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              fill="none"
-                              strokeDasharray={`${2 * Math.PI * 14}`}
-                              strokeDashoffset={`${
-                                2 *
-                                Math.PI *
-                                14 *
-                                (1 - characterCount / maxLength)
-                              }`}
-                              className={
-                                isOverLimit
-                                  ? "text-red-500"
-                                  : isNearLimit
-                                  ? "text-yellow-500"
-                                  : "text-blue-500"
-                              }
-                            />
-                          </svg>
-                        </div>
-                        {isNearLimit && (
-                          <span
-                            className={`text-sm ${
-                              isOverLimit ? "text-red-500" : "text-yellow-500"
-                            }`}
-                          >
-                            {maxLength - characterCount}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <Separator
-                      orientation="vertical"
-                      className="h-6 bg-gray-700"
-                    />
+        {showEmojis && (
+          <div className="flex flex-wrap gap-1 mb-2 p-2 rounded-xl border border-[#2F3336]">
+            {EMOJIS.map((em) => <button key={em} onClick={() => { setContent((c) => (c + em).slice(0, 280)); setShowEmojis(false); }} className="text-xl p-1 hover:bg-[#181818] rounded">{em}</button>)}
+          </div>
+        )}
 
-                    <Button
-                      type="submit"
-                      disabled={!content.trim() || isOverLimit|| isLoading}
-                      className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold rounded-full px-6"
-                    >
-                      Post
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </form>
+        <ErrorBanner message={error} />
+        {limitReached && <p className="text-xs text-[#F4212E] mb-2">{t("feed.limitReached")}</p>}
+
+        <div className="flex items-center justify-between border-t border-[#2F3336] pt-3 mt-2">
+          <div className="flex items-center gap-0.5 text-[#1D9BF0]">
+            <label className="p-2 rounded-full hover:bg-[#1D9BF0]/10 cursor-pointer" title="Add image">
+              <ImageIcon className="h-5 w-5" />
+              <input type="file" accept="image/*" onChange={onImage} className="hidden" />
+            </label>
+            <button type="button" onClick={() => setAudioModal(true)} className="p-2 rounded-full hover:bg-[#1D9BF0]/10" title={t("audio.recordAudio")}><Mic className="h-5 w-5" /></button>
+            <button type="button" onClick={() => setShowEmojis((v) => !v)} className="p-2 rounded-full hover:bg-[#1D9BF0]/10" title="Emoji"><Smile className="h-5 w-5" /></button>
+            <button type="button" onClick={() => setPollOpen((v) => !v)} className="p-2 rounded-full hover:bg-[#1D9BF0]/10" title="Poll"><BarChart3 className="h-5 w-5" /></button>
+            <select
+              value={visibility}
+              onChange={(e) => setVisibility(e.target.value)}
+              title="Post visibility"
+              className="bg-transparent text-[#1D9BF0] text-xs font-bold outline-none cursor-pointer ml-1"
+            >
+              <option value="public" className="bg-black">🌐 Public</option>
+              <option value="followers" className="bg-black">👥 Followers</option>
+              <option value="private" className="bg-black">🔒 Only me</option>
+            </select>
+            {uploading && <Spinner size={16} />}
+          </div>
+
+          <div className="flex items-center gap-3">
+            {content.length > 0 && (
+              <span className={`text-xs ${remaining < 0 ? "text-[#F4212E]" : remaining < 20 ? "text-[#FFD400]" : "text-[#71767B]"}`}>{remaining}</span>
+            )}
+            {usage && <span className="hidden sm:inline text-[11px] text-[#71767B]">{usage.unlimited ? "∞" : `${usage.remaining} left`}</span>}
+            <PrimaryButton disabled={busy || uploading || limitReached || (!content.trim() && !image && !audio)} onClick={submit}>
+              {busy ? <Spinner size={16} /> : replyTo ? t("feed.reply") : t("feed.post")}
+            </PrimaryButton>
           </div>
         </div>
-      </CardContent>
-    </Card>
-  );
-};
+      </div>
 
-export default TweetComposer;
+      <AudioRecorderModal open={audioModal} onClose={() => setAudioModal(false)} onAttached={(a) => setAudio(a)} />
+    </div>
+  );
+}

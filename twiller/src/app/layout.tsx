@@ -1,36 +1,26 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { I18nProvider } from "@/lib/i18n";
+import { AuthProvider } from "@/context/AuthContext";
+import { NotificationListener } from "@/components/NotificationListener";
 
 export const metadata: Metadata = {
-  title: 'X Clone - Social Media Platform',
-  description: 'A modern Twitter clone built with Next.js ',
-   icons: {
-    icon:"/favicon.ico",
-  },
+  title: "Twiller X",
+  description: "Twiller X — real-time social media inspired by X",
+  icons: { icon: "/favicon.ico" },
+  manifest: "/manifest.json",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
+      <body className="antialiased bg-black text-[#E7E9EA]">
+        <I18nProvider>
+          <AuthProvider>
+            <NotificationListener />
+            {children}
+          </AuthProvider>
+        </I18nProvider>
       </body>
     </html>
   );

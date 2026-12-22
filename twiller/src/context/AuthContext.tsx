@@ -1,242 +1,155 @@
 "use client";
 
-import {
-  createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-} from "firebase/auth";
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { auth } from "./firebase";
-import axiosInstance from "../lib/axiosInstance";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import api, { getApiError } from "@/lib/api";
+import { setAppLanguage } from "@/lib/i18n";
 
-interface User {
+export interface User {
   _id: string;
   username: string;
   displayName: string;
   avatar: string;
-  bio?: string;
-  joinedDate: string;
+  coverImage?: string;
   email: string;
-  website: string;
-  location: string;
+  phone?: string;
+  bio?: string;
+  location?: string;
+  website?: string;
+  verified?: boolean;
+  language?: string;
+  joinedDate?: string;
+  privateAccount?: boolean;
+}
+
+export interface Usage {
+  planKey: string;
+  planName: string;
+  limit: number;
+  unlimited: boolean;
+  used: number;
+  remaining: number | null;
+  resetsAtIST: string;
+  istDate: string;
 }
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (
-    email: string,
-    password: string,
-    username: string,
-    displayName: string
-  ) => Promise<void>;
-  updateProfile: (profileData: {
-    displayName: string;
-    bio: string;
-    location: string;
-    website: string;
-    avatar: string;
-  }) => Promise<void>;
-  logout: () => void;
+  token: string | null;
   isLoading: boolean;
-  googlesignin: () => void;
+  usage: Usage | null;
+  login: (identifier: string, password: string) => Promise<any>;
+  verifyLoginOtp: (identifier: string, code: string) => Promise<void>;
+  signup: (data: { email: string; username: string; displayName: string; password: string; phone?: string }) => Promise<any>;
+  logout: () => Promise<void>;
+  updateProfile: (data: Partial<User>) => Promise<User>;
+  refreshUser: () => Promise<void>;
+  refreshUsage: () => Promise<void>;
+  setSession: (token: string, user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
 };
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    // Check for existing session
-    const unsubcribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser?.email) {
-        try {
-          const res = await axiosInstance.get("/loggedinuser", {
-            params: { email: firebaseUser.email },
-          });
-
-          if (res.data) {
-            setUser(res.data);
-            localStorage.setItem("twitter-user", JSON.stringify(res.data));
-          }
-        } catch (err) {
-          console.log("Failed to fetch user:", err);
-        }
-      } else {
-        setUser(null);
-        localStorage.removeItem("twitter-user");
-      }
-      setIsLoading(false);
-    });
-    return () => unsubcribe();
+  const refreshUsage = useCallback(async () => {
+    try {
+      const res = await api.get("/api/tweets/usage/me");
+      setUsage(res.data);
+    } catch {
+      setUsage(null);
+    }
   }, []);
 
-  const login = async (email: string, password: string) => {
-    setIsLoading(true);
-    // Mock authentication - in real app, this would call an API
-    const usercred = await signInWithEmailAndPassword(auth, email, password);
-    const firebaseuser = usercred.user;
-    const res = await axiosInstance.get("/loggedinuser", {
-      params: { email: firebaseuser.email },
-    });
-    if (res.data) {
-      setUser(res.data);
-      localStorage.setItem("twitter-user", JSON.stringify(res.data));
+  const setSession = useCallback((t: string, u: User) => {
+    localStorage.setItem("twiller_token", t);
+    localStorage.setItem("twiller-user", JSON.stringify(u));
+    setToken(t);
+    setUser(u);
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const t = localStorage.getItem("twiller_token");
+    if (!t) {
+      setUser(null);
+      setToken(null);
+      setIsLoading(false);
+      return;
     }
-    // const mockUser: User = {
-    //   id: '1',
-    //   username: 'johndoe',
-    //   displayName: 'John Doe',
-    //   avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=400',
-    //   bio: 'Software developer passionate about building great products',
-    //   joinedDate: 'April 2024'
-    // };
-    setIsLoading(false);
-  };
-
-  const signup = async (
-    email: string,
-    password: string,
-    username: string,
-    displayName: string
-  ) => {
-    setIsLoading(true);
-    // Mock authentication - in real app, this would call an API
-    const usercred = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
-    const user = usercred.user;
-    const newuser: any = {
-      username,
-      displayName,
-      avatar: user.photoURL || "https://images.pexels.com/photos/1139743/pexels-photo-1139743.jpeg?auto=compress&cs=tinysrgb&w=400",
-      email: user.email,
-    };
-    const res = await axiosInstance.post("/register", newuser);
-    if (res.data) {
-      setUser(res.data);
-      localStorage.setItem("twitter-user", JSON.stringify(res.data));
-    }
-    // const mockUser: User = {
-    //   id: '1',
-    //   username,
-    //   displayName,
-    //   avatar: 'https://images.pexels.com/photos/1139743/pexels-photo-1139743.jpeg?auto=compress&cs=tinysrgb&w=400',
-    //   bio: '',
-    //   joinedDate: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    // };
-    setIsLoading(false);
-  };
-
-  const logout = async () => {
-    setUser(null);
-    await signOut(auth);
-    localStorage.removeItem("twitter-user");
-  };
-
-  const updateProfile = async (profileData: {
-    displayName: string;
-    bio: string;
-    location: string;
-    website: string;
-    avatar: string;
-  }) => {
-    if (!user) return;
-
-    setIsLoading(true);
-    // Mock API call - in real app, this would call an API
-    // await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    const updatedUser: User = {
-      ...user,
-      ...profileData,
-    };
-    const res = await axiosInstance.patch(
-      `/userupdate/${user.email}`,
-      updatedUser
-    );
-    if (res.data) {
-      setUser(updatedUser);
-      localStorage.setItem("twitter-user", JSON.stringify(updatedUser));
-    }
-
-    setIsLoading(false);
-  };
-  const googlesignin = async () => {
-    setIsLoading(true);
-
     try {
-      const googleauthprovider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, googleauthprovider);
-      const firebaseuser = result.user;
-
-      if (!firebaseuser?.email) {
-        throw new Error("No email found in Google account");
-      }
-
-      let userData;
-
+      const res = await api.get("/api/auth/me");
+      setUser(res.data.user);
+      setToken(t);
+      localStorage.setItem("twiller-user", JSON.stringify(res.data.user));
       try {
-        const res = await axiosInstance.get("/loggedinuser", {
-          params: { email: firebaseuser.email },
-        });
-        userData = res.data;
-      } catch (err: any) {
-        const newuser: any = {
-          username: firebaseuser.email.split("@")[0],
-          displayName: firebaseuser.displayName || "User",
-          avatar: firebaseuser.photoURL || "https://images.pexels.com/photos/1139743/pexels-photo-1139743.jpeg?auto=compress&cs=tinysrgb&w=400",
-          email: firebaseuser.email,
-        };
-
-        const registerRes = await axiosInstance.post("/register", newuser);
-        userData = registerRes.data;
-      }
-
-      if (userData) {
-        setUser(userData);
-        localStorage.setItem("twitter-user", JSON.stringify(userData));
-      } else {
-        throw new Error("Login/Register failed: No user data returned");
-      }
-    } catch (error: any) {
-      console.error("Google Sign-In Error:", error);
-      alert(error.response?.data?.message || error.message || "Login failed");
+        const lang = await api.get("/api/language/current");
+        if (lang.data?.language) setAppLanguage(lang.data.language);
+      } catch {}
+      await refreshUsage();
+    } catch {
+      localStorage.removeItem("twiller_token");
+      localStorage.removeItem("twiller-user");
+      setToken(null);
+      setUser(null);
     } finally {
       setIsLoading(false);
     }
+  }, [refreshUsage]);
+
+  useEffect(() => {
+    refreshUser();
+  }, [refreshUser]);
+
+  const login = async (identifier: string, password: string) => {
+    const res = await api.post("/api/auth/login", { identifier, password });
+    if (res.data.token) setSession(res.data.token, res.data.user);
+    return res.data;
+  };
+
+  const verifyLoginOtp = async (identifier: string, code: string) => {
+    const res = await api.post("/api/auth/verify-login-otp", { identifier, code });
+    setSession(res.data.token, res.data.user);
+  };
+
+  const signup = async (data: { email: string; username: string; displayName: string; password: string; phone?: string }) => {
+    const res = await api.post("/api/auth/register", data);
+    return login(data.email, data.password);
+  };
+
+  const logout = async () => {
+    try {
+      await api.post("/api/auth/logout");
+    } catch {}
+    localStorage.removeItem("twiller_token");
+    localStorage.removeItem("twiller-user");
+    setToken(null);
+    setUser(null);
+    setUsage(null);
+  };
+
+  const updateProfile = async (data: Partial<User>) => {
+    const res = await api.patch("/api/auth/me", data);
+    setUser(res.data.user);
+    localStorage.setItem("twiller-user", JSON.stringify(res.data.user));
+    return res.data.user;
   };
 
   return (
     <AuthContext.Provider
-      value={{
-        user,
-        login,
-        signup,
-        updateProfile,
-        logout,
-        isLoading,
-        googlesignin,
-      }}
+      value={{ user, token, isLoading, usage, login, verifyLoginOtp, signup, logout, updateProfile, refreshUser, refreshUsage, setSession }}
     >
       {children}
     </AuthContext.Provider>
   );
 };
+
+export { getApiError };

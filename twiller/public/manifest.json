@@ -1,0 +1,9 @@
+{
+  "name": "Twiller X",
+  "short_name": "Twiller X",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "description": "Twiller X — real-time social media"
+}
