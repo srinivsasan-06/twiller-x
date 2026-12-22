@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
-import { API_URL } from "@/lib/api";
+import { SOCKET_URL } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 export function NotificationListener() {
@@ -26,7 +26,7 @@ export function NotificationListener() {
 
   useEffect(() => {
     if (!token || !user) return;
-    const socket = io(API_URL, { auth: { token }, transports: ["websocket", "polling"] });
+    const socket = io(SOCKET_URL, { auth: { token }, transports: ["polling", "websocket"] });
     const onBrowserNotify = (payload: any) => {
       if (seen.current.has(payload.notificationId)) return;
       seen.current.add(payload.notificationId);

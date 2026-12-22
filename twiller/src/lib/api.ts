@@ -2,10 +2,14 @@
 
 import axios from "axios";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+// Empty by default: requests go to the same origin and Next.js proxies
+// /api, /uploads and /socket.io to the backend (see next.config.ts).
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+
+export const SOCKET_URL: string | undefined = API_URL || undefined;
 
 const api = axios.create({
-  baseURL: API_URL,
+  baseURL: API_URL || undefined,
   headers: { "Content-Type": "application/json" },
 });
 

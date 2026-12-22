@@ -8,7 +8,7 @@ import AppShell from "@/components/layout/AppShell";
 import TweetComposer from "@/components/TweetComposer";
 import TweetCard from "@/components/TweetCard";
 import { Spinner, ErrorBanner } from "@/components/ui/TwUI";
-import api, { API_URL, getApiError } from "@/lib/api";
+import api, { SOCKET_URL, getApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 export default function HomeDashboard() {
@@ -50,7 +50,7 @@ function HomeDashboardInner() {
 
   React.useEffect(() => {
     if (!token) return;
-    const socket = io(API_URL, { auth: { token }, transports: ["websocket", "polling"] });
+    const socket = io(SOCKET_URL, { auth: { token }, transports: ["polling", "websocket"] });
     socket.on("tweet:new", (tweet: any) => {
       setItems((prev) => prev.some((x) => x._id === tweet._id) ? prev : [tweet, ...prev]);
     });

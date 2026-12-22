@@ -5,7 +5,7 @@ import { io } from "socket.io-client";
 import { Send } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 import { Avatar, Spinner, PrimaryButton, ErrorBanner } from "@/components/ui/TwUI";
-import api, { API_URL, getApiError } from "@/lib/api";
+import api, { SOCKET_URL, getApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 export default function MessagesPage() {
@@ -32,7 +32,7 @@ export default function MessagesPage() {
 
   React.useEffect(() => {
     if (!token) return;
-    const socket = io(API_URL, { auth: { token }, transports: ["websocket", "polling"] });
+    const socket = io(SOCKET_URL, { auth: { token }, transports: ["polling", "websocket"] });
     socket.on("message:new", (m: any) => {
       if (active && (m.conversationId === active.conversationId)) setMessages((prev) => [...prev, m]);
       else api.get("/api/messages/conversations").then((r) => setConvs(r.data.items || [])).catch(() => {});
