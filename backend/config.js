@@ -43,10 +43,15 @@ export const isProduction = config.nodeEnv === "production";
 export const isTest = config.nodeEnv === "test";
 
 if (isProduction) {
-  const required = ["DATABASE_URL", "JWT_SECRET", "SESSION_SECRET", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"];
+  const required = ["DATABASE_URL", "JWT_SECRET", "SESSION_SECRET", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"];
   const missing = required.filter((k) => !process.env[k]);
   if (missing.length) {
     console.error("Missing required production environment variables:", missing.join(", "));
     process.exit(1);
+  }
+  // Payments fail closed with a 503 (see lib/payment.js) instead of blocking startup.
+  const missingPayments = ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"].filter((k) => !process.env[k]);
+  if (missingPayments.length) {
+    console.warn("Payments disabled; missing:", missingPayments.join(", "));
   }
 }
